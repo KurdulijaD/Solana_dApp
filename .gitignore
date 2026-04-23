@@ -48,3 +48,5 @@ Thumbs.db
 # DB
 *.sqlite
 *.db
+*.db-shm
+*.db-wal
