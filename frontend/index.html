@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solana Subscription dApp</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-dot"></span>
+        Solana Subscription dApp
+      </div>
+      <div class="network-badge" id="networkBadge">devnet</div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ============================================================
+         SECTION 1: Wallet Connection
+         First thing the user must do is connect their Phantom wallet.
+         All other sections are disabled until this is done.
+    ============================================================ -->
+    <section class="card" id="walletSection">
+      <div class="card-header">
+        <span class="step-num">1</span>
+        <h2>Connect Wallet</h2>
+      </div>
+      <div class="card-body">
+        <p class="description">
+          Connect your Phantom wallet to interact with the application.
+          Make sure you are on <strong>Devnet</strong> inside Phantom settings.
+        </p>
+        <div class="wallet-status" id="walletStatus">
+          <span class="status-dot disconnected"></span>
+          <span id="walletStatusText">Not connected</span>
+        </div>
+        <button class="btn btn-primary" id="connectWalletBtn">Connect Phantom</button>
+        <button class="btn btn-ghost" id="disconnectWalletBtn" style="display:none">Disconnect</button>
+        <div class="info-box" id="walletInfo" style="display:none">
+          <div class="info-row">
+            <span class="info-label">Address</span>
+            <span class="info-value mono" id="walletAddress">—</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Balance</span>
+            <span class="info-value" id="walletBalance">—</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SECTION 2: Subscription Status
+         Shows current subscription state for the connected wallet.
+    ============================================================ -->
+    <section class="card disabled" id="statusSection">
+      <div class="card-header">
+        <span class="step-num">2</span>
+        <h2>Subscription Status</h2>
+      </div>
+      <div class="card-body">
+        <p class="description">
+          Current subscription status for the connected wallet.
+        </p>
+        <div id="subscriptionStatus">
+          <div class="status-placeholder">Connect your wallet to check status</div>
+        </div>
+        <button class="btn btn-secondary" id="refreshStatusBtn" disabled>Refresh Status</button>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SECTION 3: Subscribe
+         The main action — creates and submits a subscription transaction.
+         This demonstrates the full 4-step flow from your diagram.
+    ============================================================ -->
+    <section class="card disabled" id="subscribeSection">
+      <div class="card-header">
+        <span class="step-num">3</span>
+        <h2>Subscribe</h2>
+      </div>
+      <div class="card-body">
+        <p class="description">
+          Initiate a subscription. This will:
+        <ol class="flow-steps">
+          <li>Ask the backend to create an unsigned transaction</li>
+          <li>Prompt Phantom to sign the transaction</li>
+          <li>Send the signed transaction to the backend for submission</li>
+          <li>Wait for on-chain confirmation</li>
+        </ol>
+        </p>
+        <div class="info-box" id="subscriptionDetails">
+          <div class="info-row">
+            <span class="info-label">Price</span>
+            <span class="info-value" id="subscriptionPrice">Loading...</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Duration</span>
+            <span class="info-value" id="subscriptionDuration">Loading...</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Network</span>
+            <span class="info-value">Solana Devnet</span>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="subscribeBtn" disabled>Subscribe Now</button>
+
+        <!-- Progress steps shown during transaction processing -->
+        <div class="tx-progress" id="txProgress" style="display:none">
+          <div class="progress-step" id="step-create">
+            <span class="progress-icon">○</span>
+            <span>Creating transaction on backend</span>
+          </div>
+          <div class="progress-step" id="step-sign">
+            <span class="progress-icon">○</span>
+            <span>Signing with Phantom wallet</span>
+          </div>
+          <div class="progress-step" id="step-submit">
+            <span class="progress-icon">○</span>
+            <span>Submitting to Solana network</span>
+          </div>
+          <div class="progress-step" id="step-confirm">
+            <span class="progress-icon">○</span>
+            <span>Waiting for on-chain confirmation</span>
+          </div>
+          <div class="progress-step" id="step-activate">
+            <span class="progress-icon">○</span>
+            <span>Activating subscription in database</span>
+          </div>
+        </div>
+
+        <!-- Result shown after completion -->
+        <div class="result-box" id="txResult" style="display:none"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SECTION 4: Transaction History
+         Shows all past subscription records for the wallet.
+         Good for demonstrating the full system in a thesis presentation.
+    ============================================================ -->
+    <section class="card disabled" id="historySection">
+      <div class="card-header">
+        <span class="step-num">4</span>
+        <h2>Transaction History</h2>
+      </div>
+      <div class="card-body">
+        <p class="description">All subscription records for this wallet.</p>
+        <button class="btn btn-secondary" id="loadHistoryBtn" disabled>Load History</button>
+        <div id="historyTable"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SECTION 5: API Console
+         Lets you manually call any endpoint — Swagger-like utility.
+         Useful for the thesis demo and debugging.
+    ============================================================ -->
+    <section class="card" id="consoleSection">
+      <div class="card-header">
+        <span class="step-num">5</span>
+        <h2>API Console</h2>
+      </div>
+      <div class="card-body">
+        <p class="description">Manually invoke backend API endpoints for testing and demonstration.</p>
+        <div class="console-endpoints">
+
+          <div class="endpoint-row">
+            <span class="method get">GET</span>
+            <span class="endpoint-path">/api/health</span>
+            <button class="btn btn-sm" onclick="App.apiCall('GET', '/api/health')">Run</button>
+          </div>
+
+          <div class="endpoint-row">
+            <span class="method get">GET</span>
+            <span class="endpoint-path">/api/subscription/status/{wallet}</span>
+            <button class="btn btn-sm" onclick="App.apiCallWithWallet('GET', '/api/subscription/status/')">Run</button>
+          </div>
+
+          <div class="endpoint-row">
+            <span class="method get">GET</span>
+            <span class="endpoint-path">/api/subscription/history/{wallet}</span>
+            <button class="btn btn-sm" onclick="App.apiCallWithWallet('GET', '/api/subscription/history/')">Run</button>
+          </div>
+
+          <div class="endpoint-row">
+            <span class="method post">POST</span>
+            <span class="endpoint-path">/api/subscription/expire</span>
+            <button class="btn btn-sm" onclick="App.apiCall('POST', '/api/subscription/expire')">Run</button>
+          </div>
+
+        </div>
+        <div class="console-output" id="consoleOutput">
+          <span class="console-placeholder">// Response will appear here</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>Solana Subscription dApp — Master Thesis Project — Devnet Only</p>
+  </footer>
+
+  <script type="module">
+    import { Buffer } from 'https://esm.sh/buffer@6.0.3';
+    window.Buffer = Buffer;
+  </script>
+  <!--
+    Load @solana/web3.js from CDN.
+    This gives us the Transaction, PublicKey, Connection etc. classes
+    on the frontend without needing a build system.
+  -->
+  <script src="https://unpkg.com/@solana/web3.js@1.98.0/lib/index.iife.min.js"></script>
+  <script src="app.js"></script>
+
+</body>
+
+</html>
