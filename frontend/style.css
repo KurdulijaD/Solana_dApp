@@ -1,0 +1,422 @@
+/* style.css — Clean dark theme, functional layout */
+
+:root {
+  --bg:         #0f1117;
+  --surface:    #1a1d27;
+  --surface2:   #22263a;
+  --border:     #2e3250;
+  --primary:    #9945ff;
+  --primary-d:  #7a33d4;
+  --accent:     #14f195;
+  --text:       #e2e8f0;
+  --text-muted: #8892b0;
+  --error:      #f56565;
+  --success:    #14f195;
+  --warning:    #f6c90e;
+  --radius:     8px;
+  --font-mono:  'Courier New', Courier, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ---- Header ---- */
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 24px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.header-inner {
+  max-width: 860px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo {
+  font-weight: 700;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-dot {
+  width: 10px; height: 10px;
+  background: var(--primary);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--primary);
+}
+
+.network-badge {
+  background: rgba(153, 69, 255, 0.15);
+  color: var(--primary);
+  border: 1px solid var(--primary);
+  border-radius: 100px;
+  padding: 2px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* ---- Main layout ---- */
+main {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ---- Cards ---- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: opacity 0.2s;
+}
+
+.card.disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+
+.card-header h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.step-num {
+  width: 24px; height: 24px;
+  background: var(--primary);
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.card-body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---- Description text ---- */
+.description {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.flow-steps {
+  margin: 8px 0 0 18px;
+  color: var(--text-muted);
+}
+
+.flow-steps li {
+  margin-bottom: 4px;
+}
+
+/* ---- Wallet status ---- */
+.wallet-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-dot.connected    { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.status-dot.disconnected { background: var(--text-muted); }
+
+/* ---- Info boxes ---- */
+.info-box {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.info-label {
+  color: var(--text-muted);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.info-value {
+  font-size: 13px;
+  text-align: right;
+  word-break: break-all;
+}
+
+.info-value a {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.info-value a:hover { text-decoration: underline; }
+
+/* ---- Buttons ---- */
+.btn {
+  padding: 9px 18px;
+  border-radius: var(--radius);
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.15s, opacity 0.15s;
+  align-self: flex-start;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+}
+
+.btn-primary:not(:disabled):hover { background: var(--primary-d); }
+
+.btn-secondary {
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-secondary:not(:disabled):hover { background: var(--border); }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--primary);
+  border: 1px solid var(--primary);
+}
+
+.btn-ghost:not(:disabled):hover {
+  background: rgba(153, 69, 255, 0.1);
+}
+
+.btn-sm {
+  padding: 5px 12px;
+  font-size: 12px;
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-sm:hover { background: var(--border); }
+
+/* ---- Subscription status badges ---- */
+.sub-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.sub-badge.active   { background: rgba(20, 241, 149, 0.15); color: var(--accent); border: 1px solid var(--accent); }
+.sub-badge.inactive { background: rgba(136, 146, 176, 0.1); color: var(--text-muted); border: 1px solid var(--text-muted); }
+.sub-badge.pending  { background: rgba(246, 201, 14, 0.1);  color: var(--warning); border: 1px solid var(--warning); }
+.sub-badge.expired  { background: rgba(245, 101, 101, 0.1); color: var(--error); border: 1px solid var(--error); }
+
+/* ---- Subscribe flow progress ---- */
+.tx-progress {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.progress-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+  transition: color 0.2s;
+}
+
+.progress-step.active  { color: var(--warning); }
+.progress-step.done    { color: var(--accent); }
+.progress-step.error   { color: var(--error); }
+
+.progress-icon {
+  font-size: 16px;
+  width: 18px;
+  flex-shrink: 0;
+  text-align: center;
+}
+
+/* ---- Result box ---- */
+.result-box {
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+.result-success {
+  background: rgba(20, 241, 149, 0.07);
+  border: 1px solid rgba(20, 241, 149, 0.25);
+}
+
+.result-error {
+  background: rgba(245, 101, 101, 0.07);
+  border: 1px solid rgba(245, 101, 101, 0.25);
+}
+
+.result-title {
+  font-weight: 700;
+  margin-bottom: 12px;
+  font-size: 15px;
+}
+
+/* ---- API Console ---- */
+.console-endpoints {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.endpoint-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.method {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  width: 44px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.method.get  { background: rgba(20, 241, 149, 0.15); color: var(--accent); }
+.method.post { background: rgba(153, 69, 255, 0.15); color: var(--primary); }
+
+.endpoint-path {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+}
+
+.console-output {
+  background: #0a0c14;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  min-height: 100px;
+  max-height: 320px;
+  overflow-y: auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.console-placeholder { color: var(--text-muted); }
+
+/* ---- History table ---- */
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+.history-table th {
+  text-align: left;
+  padding: 8px 12px;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+}
+
+.history-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.history-table tr:last-child td { border-bottom: none; }
+.history-table a { color: var(--primary); text-decoration: none; }
+.history-table a:hover { text-decoration: underline; }
+
+/* ---- Misc helpers ---- */
+.mono  { font-family: var(--font-mono); }
+.small { font-size: 11px; }
+.error-text { color: var(--error); }
+
+.status-placeholder {
+  color: var(--text-muted);
+  font-size: 13px;
+  padding: 8px 0;
+}
+
+/* ---- Footer ---- */
+footer {
+  text-align: center;
+  padding: 24px;
+  color: var(--text-muted);
+  font-size: 12px;
+  border-top: 1px solid var(--border);
+  margin-top: 16px;
+}
