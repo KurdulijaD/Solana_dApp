@@ -48,6 +48,9 @@ router.post('/create-transaction', async (req, res) => {
       });
     }
 
+    // Verify the wallet has enough SOL before building the transaction
+    await solanaService.checkSufficientBalance(walletAddress, subscriptionService.PRICE_SOL);
+
     // Build the unsigned transaction
     const transactionBase64 = await solanaService.createSubscriptionTransaction(
       walletAddress,

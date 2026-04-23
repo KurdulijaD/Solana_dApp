@@ -261,6 +261,30 @@ async function waitForConfirmation(signature, maxAttempts = 30, intervalMs = 200
   return false;
 }
 
+// -------------------------------------------------------------------
+// checkSufficientBalance
+// -------------------------------------------------------------------
+// Check balance of wallet before creating transaction.
+
+async function checkSufficientBalance(walletAddress, requiredSol) {
+  const publicKey = new PublicKey(walletAddress);
+  const balanceLamports = await connection.getBalance(publicKey);
+  const balanceSol = balanceLamports / LAMPORTS_PER_SOL;
+
+  // Need subscription price + ~0.00001 SOL buffer for transaction fee
+  const requiredWithFee = requiredSol + 0.00001;
+
+  if (balanceSol < requiredWithFee) {
+    throw new Error(
+      `Insufficient balance. Wallet has ${balanceSol.toFixed(6)} SOL ` +
+      `but needs at least ${requiredWithFee} SOL. ` +
+      `Get Devnet SOL from https://faucet.solana.com`
+    );
+  }
+
+  return balanceSol;
+}
+
 module.exports = {
   connection,
   createSubscriptionTransaction,
@@ -268,4 +292,5 @@ module.exports = {
   confirmTransaction,
   verifyPayment,
   waitForConfirmation,
+  checkSufficientBalance,
 };
