@@ -84,16 +84,54 @@ function showResult(html, isError = false) {
 }
 
 // -------------------------------------------------------------------
+// Toast notifications
+// -------------------------------------------------------------------
+// type: 'success' | 'error' | 'info'
+// Errors auto-dismiss after 8s, everything else after 5s.
+// Clicking a toast dismisses it immediately.
+
+function showToast(message, type = 'info', duration = null) {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.innerHTML = `<span>${message}</span><span class="toast-dismiss">✕</span>`;
+  toast.addEventListener('click', () => toast.remove());
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), duration ?? (type === 'error' ? 8000 : 5000));
+}
+
+// -------------------------------------------------------------------
+// Solana error translation
+// -------------------------------------------------------------------
+// Maps common Solana / Phantom error strings to user-friendly messages.
+
+function translateSolanaError(err) {
+  const msg = err.message || '';
+  if (msg.includes('Attempt to debit an account') || msg.includes('insufficient lamports')) {
+    return 'Your wallet does not have enough SOL. Please add Devnet SOL and try again.';
+  }
+  if (msg.includes('User rejected') || msg.includes('Transaction cancelled')) {
+    return 'Transaction was cancelled.';
+  }
+  if (msg.includes('block height exceeded') || msg.includes('Blockhash not found')) {
+    return 'Transaction expired. Please try again.';
+  }
+  if (msg.includes('already been processed')) {
+    return 'This transaction was already submitted. Refreshing status...';
+  }
+  return `Unexpected error: ${msg}`;
+}
+
+// -------------------------------------------------------------------
 // WALLET CONNECTION
 // -------------------------------------------------------------------
 
 async function connectWallet() {
   // Check if Phantom is installed
   if (!window.solana || !window.solana.isPhantom) {
-    alert(
-      'Phantom wallet not found.\n\n' +
-      'Please install the Phantom browser extension from phantom.app, ' +
-      'then reload this page.'
+    showToast(
+      'Phantom wallet not found. Install the Phantom browser extension from phantom.app, then reload.',
+      'error', 10000
     );
     return;
   }
@@ -111,7 +149,7 @@ async function connectWallet() {
 
   } catch (err) {
     console.error('[Wallet] Connection error:', err);
-    alert(`Failed to connect wallet: ${err.message}`);
+    showToast(`Failed to connect wallet: ${err.message}`, 'error');
   }
 }
 
@@ -203,6 +241,13 @@ async function refreshSubscriptionStatus() {
     const data = await fetchAPI('GET', `/api/subscription/status/${connectedWallet}`);
 
     if (data.active) {
+      const showRenew = data.daysRemaining <= 7;
+      const renewHint = showRenew
+        ? `<p class="description" style="margin-top:4px">
+             Renewing will extend your subscription by 30 days from its current expiry date.
+           </p>`
+        : '';
+
       container.innerHTML = `
         <div class="sub-active">
           <div class="sub-badge active">ACTIVE</div>
@@ -223,6 +268,11 @@ async function refreshSubscriptionStatus() {
                 </a>
               </span>
             </div>
+          </div>
+          ${renewHint}
+          <div class="sub-actions">
+            ${showRenew ? `<button class="btn btn-primary" onclick="App.renew()">Renew Subscription</button>` : ''}
+            <button class="btn btn-danger" onclick="App.cancel()">Cancel Subscription</button>
           </div>
         </div>
       `;
@@ -367,23 +417,160 @@ async function subscribe() {
   } catch (err) {
     console.error('[Subscribe] Error:', err);
 
-    // Mark which step failed
+    // Mark whichever step was active as failed
     ['step-create', 'step-sign', 'step-submit', 'step-confirm', 'step-activate']
       .forEach(id => {
         const el = document.getElementById(id);
-        if (el && el.classList.contains('active')) {
-          setStep(id, 'error');
-        }
+        if (el && el.classList.contains('active')) setStep(id, 'error');
       });
 
-    showResult(`
-      <div class="result-title">Error</div>
-      <p>${err.message}</p>
-      <p class="small">Check the browser console and backend logs for details.</p>
-    `, true);
+    const message = translateSolanaError(err);
+    showToast(message, 'error');
+
+    // If the tx was already processed, refresh status silently
+    if (err.message.includes('already been processed')) {
+      await refreshSubscriptionStatus();
+    }
+
+    showResult(`<div class="result-title">Error</div><p>${message}</p>`, true);
 
     btn.disabled = false;
     btn.textContent = 'Subscribe Now';
+  }
+}
+
+// -------------------------------------------------------------------
+// CANCEL FLOW
+// -------------------------------------------------------------------
+
+async function cancel() {
+  if (!connectedWallet) return;
+
+  const confirmed = window.confirm(
+    'Are you sure? You will lose access immediately and no refund will be issued.'
+  );
+  if (!confirmed) return;
+
+  try {
+    await fetchAPI('POST', '/api/subscription/cancel', { walletAddress: connectedWallet });
+    showToast('Subscription cancelled.', 'info');
+    await refreshSubscriptionStatus();
+  } catch (err) {
+    console.error('[Cancel] Error:', err);
+    showToast(`Failed to cancel: ${err.message}`, 'error');
+  }
+}
+
+// -------------------------------------------------------------------
+// RENEWAL FLOW
+// -------------------------------------------------------------------
+// Same signAndSendTransaction flow as subscribe, but calls
+// /create-renewal-transaction and passes parentSubscriptionId to /confirm
+// so the backend extends the expiry from the current expiry date.
+
+async function renew() {
+  if (!connectedWallet) return;
+
+  // Scroll to subscribe section so the user can see the progress steps
+  document.getElementById('subscribeSection').scrollIntoView({ behavior: 'smooth' });
+
+  const progressEl = document.getElementById('txProgress');
+  progressEl.style.display = 'block';
+  document.getElementById('txResult').style.display = 'none';
+  resetSteps();
+
+  try {
+
+    // =================================================================
+    // STEP 1: Create unsigned renewal transaction on backend
+    // =================================================================
+    setStep('step-create', 'active');
+    console.log('[Renew] Step 1: Requesting renewal transaction from backend...');
+
+    const { transaction: unsignedTxBase64, priceSOL, parentSubscriptionId } =
+      await fetchAPI('POST', '/api/subscription/create-renewal-transaction', {
+        walletAddress: connectedWallet,
+      });
+
+    setStep('step-create', 'done');
+    console.log('[Renew] Step 1 done. Unsigned tx received.');
+
+    // =================================================================
+    // STEP 2: Sign and submit via Phantom
+    // =================================================================
+    setStep('step-sign', 'active');
+    console.log('[Renew] Step 2: Requesting wallet signature...');
+
+    const binaryString = atob(unsignedTxBase64);
+    const txBuffer = new Uint8Array(binaryString.length);
+    for (let i = 0; i < binaryString.length; i++) {
+      txBuffer[i] = binaryString.charCodeAt(i);
+    }
+    const transaction = solanaWeb3.Transaction.from(txBuffer);
+
+    const { signature } = await window.solana.signAndSendTransaction(transaction);
+    console.log('[Renew] Signed and submitted. Signature:', signature);
+
+    setStep('step-sign', 'done');
+    setStep('step-submit', 'done');
+    setStep('step-confirm', 'active');
+
+    // =================================================================
+    // STEP 3: Backend confirms and activates renewal
+    // parentSubscriptionId tells the backend to extend from the parent's
+    // expiry date rather than from NOW().
+    // =================================================================
+    const result = await fetchAPI('POST', '/api/subscription/confirm', {
+      signature,
+      walletAddress: connectedWallet,
+      parentSubscriptionId,
+    });
+
+    setStep('step-confirm', 'done');
+    setStep('step-activate', 'done');
+    console.log('[Renew] All steps complete. Signature:', result.signature);
+
+    showResult(`
+      <div class="result-title">Subscription Renewed!</div>
+      <div class="result-details" style="margin-bottom:16px">
+        <div class="info-row">
+          <span class="info-label">Signature</span>
+          <span class="info-value mono small">
+            <a href="${result.explorerUrl}" target="_blank" rel="noopener">
+              ${shortenAddress(result.signature)}
+            </a>
+          </span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">New expiry</span>
+          <span class="info-value">${formatDate(result.subscription.expires_at)}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Amount paid</span>
+          <span class="info-value">${priceSOL} SOL</span>
+        </div>
+      </div>
+      <a href="${result.explorerUrl}" target="_blank" class="btn btn-ghost" style="margin-top:0">
+        View on Solana Explorer
+      </a>
+    `);
+
+    showToast('Subscription renewed successfully!', 'success');
+    await refreshSubscriptionStatus();
+    await loadWalletBalance();
+
+  } catch (err) {
+    console.error('[Renew] Error:', err);
+
+    ['step-create', 'step-sign', 'step-submit', 'step-confirm', 'step-activate']
+      .forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.classList.contains('active')) setStep(id, 'error');
+      });
+
+    const message = translateSolanaError(err);
+    showToast(message, 'error');
+    showResult(`<div class="result-title">Error</div><p>${message}</p>`, true);
   }
 }
 
@@ -524,4 +711,6 @@ window.App = {
   apiCall,
   apiCallWithWallet,
   apiCallWithBody,
+  cancel,
+  renew,
 };
