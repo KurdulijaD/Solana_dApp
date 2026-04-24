@@ -8,7 +8,7 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 
-const { getDb } = require('./db/database');
+const { connect } = require('./db/database');
 const subscriptionRoutes = require('./routes/subscription');
 
 const app = express();
@@ -65,8 +65,8 @@ app.get('*', (req, res) => {
 // -------------------------------------------------------------------
 async function start() {
   try {
-    // Initialize the database (creates file + schema if not exists)
-    getDb();
+    // Connect to PostgreSQL and run migrations if needed
+    await connect();
 
     app.listen(PORT, () => {
       console.log('');
