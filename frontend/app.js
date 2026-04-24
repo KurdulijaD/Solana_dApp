@@ -242,48 +242,51 @@ async function refreshSubscriptionStatus() {
 
     if (data.active) {
       const showRenew = data.daysRemaining <= 7;
-      const renewHint = showRenew
-        ? `<p class="description" style="margin-top:4px">
-             Renewing will extend your subscription by 30 days from its current expiry date.
-           </p>`
-        : '';
 
       container.innerHTML = `
-        <div class="sub-active">
-          <div class="sub-badge active">ACTIVE</div>
-          <div class="info-box">
-            <div class="info-row">
-              <span class="info-label">Expires</span>
-              <span class="info-value">${formatDate(data.subscription.expires_at)}</span>
-            </div>
-            <div class="info-row">
-              <span class="info-label">Days remaining</span>
-              <span class="info-value">${data.daysRemaining} days</span>
-            </div>
-            <div class="info-row">
-              <span class="info-label">TX Signature</span>
-              <span class="info-value mono small">
-                <a href="${data.explorerUrl}" target="_blank" rel="noopener">
-                  ${shortenAddress(data.subscription.tx_signature)}
-                </a>
-              </span>
-            </div>
+        <div class="info-box">
+          <div class="info-row">
+            <span class="info-label">Status</span>
+            <span class="sub-badge active">ACTIVE</span>
           </div>
-          ${renewHint}
-          <div class="sub-actions">
-            ${showRenew ? `<button class="btn btn-primary" onclick="App.renew()">Renew Subscription</button>` : ''}
-            <button class="btn btn-danger" onclick="App.cancel()">Cancel Subscription</button>
+          <div class="info-row">
+            <span class="info-label">Expires</span>
+            <span class="info-value">${formatDate(data.subscription.expires_at)}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Days remaining</span>
+            <span class="info-value" style="color:${showRenew ? 'var(--warning)' : 'var(--accent)'}">
+              ${data.daysRemaining}
+            </span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">TX Signature</span>
+            <span class="info-value mono small">
+              <a href="${data.explorerUrl}" target="_blank" rel="noopener">
+                ${shortenAddress(data.subscription.tx_signature)}
+              </a>
+            </span>
           </div>
         </div>
+        <div class="sub-actions">
+          ${showRenew ? `<button class="btn btn-primary" onclick="App.renew()">Renew</button>` : ''}
+          <button class="btn btn-danger" onclick="App.cancel()">Cancel Subscription</button>
+        </div>
+        ${showRenew ? `<p class="sub-renew-hint">Renewing extends your subscription by 30 days from the current expiry date.</p>` : ''}
       `;
-      // Disable subscribe button if already active
       document.getElementById('subscribeBtn').disabled = true;
       document.getElementById('subscribeBtn').textContent = 'Already Subscribed';
     } else {
       container.innerHTML = `
-        <div class="sub-inactive">
-          <div class="sub-badge inactive">INACTIVE</div>
-          <p>No active subscription found for this wallet.</p>
+        <div class="info-box">
+          <div class="info-row">
+            <span class="info-label">Status</span>
+            <span class="sub-badge inactive">INACTIVE</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label"></span>
+            <span class="info-value" style="color:var(--text-muted)">No active subscription found.</span>
+          </div>
         </div>
       `;
       document.getElementById('subscribeBtn').disabled = false;
