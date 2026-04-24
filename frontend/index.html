@@ -10,6 +10,9 @@
 
 <body>
 
+  <!-- Toast notifications rendered here by app.js -->
+  <div id="toast-container" aria-live="polite"></div>
+
   <header>
     <div class="header-inner">
       <div class="logo">
@@ -188,6 +191,24 @@
             <span class="method get">GET</span>
             <span class="endpoint-path">/api/subscription/history/{wallet}</span>
             <button class="btn btn-sm" onclick="App.apiCallWithWallet('GET', '/api/subscription/history/')">Run</button>
+          </div>
+
+          <div class="endpoint-row">
+            <span class="method post">POST</span>
+            <span class="endpoint-path">/api/subscription/create-transaction</span>
+            <button class="btn btn-sm" onclick="App.apiCallWithBody('POST', '/api/subscription/create-transaction')">Run</button>
+          </div>
+
+          <div class="endpoint-row">
+            <span class="method post">POST</span>
+            <span class="endpoint-path">/api/subscription/create-renewal-transaction</span>
+            <button class="btn btn-sm" onclick="App.apiCallWithBody('POST', '/api/subscription/create-renewal-transaction')">Run</button>
+          </div>
+
+          <div class="endpoint-row">
+            <span class="method post">POST</span>
+            <span class="endpoint-path">/api/subscription/cancel</span>
+            <button class="btn btn-sm" onclick="App.apiCallWithBody('POST', '/api/subscription/cancel')">Run</button>
           </div>
 
           <div class="endpoint-row">

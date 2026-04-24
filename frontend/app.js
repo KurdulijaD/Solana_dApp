@@ -467,6 +467,16 @@ async function apiCallWithWallet(method, basePath) {
   await apiCall(method, `${basePath}${connectedWallet}`);
 }
 
+// Calls a POST endpoint that expects { walletAddress } in the body.
+// Used by API console buttons for create-transaction, create-renewal-transaction, cancel.
+async function apiCallWithBody(method, path) {
+  if (!connectedWallet) {
+    alert('Connect your wallet first to use this endpoint.');
+    return;
+  }
+  await apiCall(method, path, { walletAddress: connectedWallet });
+}
+
 // -------------------------------------------------------------------
 // Event Listeners
 // -------------------------------------------------------------------
@@ -513,4 +523,5 @@ if (window.solana) {
 window.App = {
   apiCall,
   apiCallWithWallet,
+  apiCallWithBody,
 };
