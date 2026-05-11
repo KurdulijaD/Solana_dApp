@@ -1,7 +1,5 @@
 // This service handles all communication with the Solana blockchain.
 //
-// IMPORTANT - understand the transaction lifecycle here:
-//
 //   1. createSubscriptionTransaction()
 //      Backend builds an UNSIGNED transaction and serializes it to base64.
 //      It is unsigned because the backend does NOT have the user's private key.
@@ -32,8 +30,6 @@ require('dotenv').config();
 // -------------------------------------------------------------------
 // Connection setup
 // -------------------------------------------------------------------
-// We create one connection instance and reuse it — opening a new
-// WebSocket connection per request would be wasteful.
 const RPC_URL = process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com';
 const connection = new Connection(RPC_URL, 'confirmed');
 
@@ -60,7 +56,6 @@ async function createSubscriptionTransaction(payerAddress, amountSol) {
   const merchantPublicKey = new PublicKey(merchantAddress);
 
   // Convert SOL to lamports (1 SOL = 1,000,000,000 lamports)
-  // We work in lamports because that's what the protocol actually uses.
   const lamports = Math.round(amountSol * LAMPORTS_PER_SOL);
 
   // Get the latest blockhash — this is required for every transaction.
@@ -75,7 +70,7 @@ async function createSubscriptionTransaction(payerAddress, amountSol) {
   transaction.recentBlockhash = blockhash;
   transaction.lastValidBlockHeight = lastValidBlockHeight;
 
-  // Set the fee payer — the user's wallet will pay the ~0.000005 SOL network fee
+  // Set the fee payer — the user's wallet will pay the ~0.000008 SOL network fee
   transaction.feePayer = payerPublicKey;
 
   // Add the transfer instruction: move lamports from payer → merchant

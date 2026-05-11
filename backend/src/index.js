@@ -1,5 +1,4 @@
 // Express application entry point.
-// Keeps this file as thin as possible — just wiring together
 // middleware, routes, and startup logic.
 
 require('dotenv').config();
@@ -18,10 +17,9 @@ const PORT = process.env.PORT || 3001;
 // Middleware
 // -------------------------------------------------------------------
 
-// CORS: allow requests from the frontend (which runs on a different port or file://)
-// In production you'd lock this down to your actual domain.
+// CORS: allow requests from the frontend
 app.use(cors({
-  origin: '*', // Fine for thesis/dev — restrict in production
+  origin: '*',
   methods: ['GET', 'POST'],
 }));
 
@@ -29,11 +27,10 @@ app.use(cors({
 app.use(express.json());
 
 // Serve static frontend files from /frontend directory
-// This means you can access the UI at http://localhost:3001
 app.use(express.static(path.join(__dirname, '../../frontend')));
 
 // -------------------------------------------------------------------
-// Request logging (simple, no library needed for thesis)
+// Request logging
 // -------------------------------------------------------------------
 app.use((req, res, next) => {
   console.log(`[${new Date().toISOString()}] ${req.method} ${req.path}`);

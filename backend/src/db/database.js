@@ -15,7 +15,7 @@ require('dotenv').config({ path: path.join(__dirname, '../../../.env') });
 // Connection pool
 // -------------------------------------------------------------------
 // Pool automatically manages up to 10 connections by default.
-// All config comes from environment variables — see .env.example.
+// All config comes from environment variables.
 
 const pool = new Pool({
   host:     process.env.DB_HOST     || 'localhost',
@@ -29,11 +29,7 @@ const pool = new Pool({
 // query
 // -------------------------------------------------------------------
 // Thin wrapper around pool.query().
-// All service functions use this — they never touch the pool directly.
-//
-// @param {string}  sql    - Parameterised SQL statement ($1, $2, …)
-// @param {Array}   params - Positional parameter values
-// @returns {Promise<pg.QueryResult>}
+// All repository functions use this — they never touch the pool directly.
 
 async function query(sql, params = []) {
   return pool.query(sql, params);
@@ -44,7 +40,7 @@ async function query(sql, params = []) {
 // -------------------------------------------------------------------
 // Checks whether the subscriptions table exists via information_schema.
 // If not, runs the migration SQL file to create it.
-// Called once during startup — safe to call on every boot.
+// Called once during startup.
 
 async function initializeSchema() {
   const { rows } = await pool.query(`
