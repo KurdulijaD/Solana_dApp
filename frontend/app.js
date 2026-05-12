@@ -599,7 +599,7 @@ async function loadHistory() {
       <tr>
         <td>${sub.id}</td>
         <td>
-          <span class="sub-badge ${sub.status}">${sub.status.toUpperCase()}</span>
+          <span class="sub-badge ${sub.status}"${sub.recovery_notes ? ` title="${sub.recovery_notes}"` : ''}>${sub.status.toUpperCase()}</span>
         </td>
         <td>${sub.amount_sol} SOL</td>
         <td>${formatDate(sub.created_at)}</td>

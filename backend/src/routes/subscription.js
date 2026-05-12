@@ -35,8 +35,9 @@
 const express = require('express');
 const router  = express.Router();
 
-const solanaService      = require('../services/solanaService');
+const solanaService       = require('../services/solanaService');
 const subscriptionService = require('../services/subscriptionService');
+const recoveryService     = require('../services/recoveryService');
 
 // -------------------------------------------------------------------
 // POST /api/subscription/create-transaction
@@ -363,6 +364,37 @@ router.post('/submit', async (req, res) => {
     }
 
     res.status(500).json({ error: err.message, signature: signature || null });
+  }
+});
+
+// -------------------------------------------------------------------
+// POST /api/subscription/recover  (admin utility)
+// -------------------------------------------------------------------
+// Manually triggers one reconciliation cycle. The worker inspects all
+// 'pending' records older than 90 seconds, queries their on-chain status,
+// and either activates or permanently fails them.
+//
+// In production this endpoint would typically be:
+//   a) restricted behind authentication middleware, OR
+//   b) not exposed via HTTP at all — invoked exclusively by a scheduler
+//      (cron job, Kubernetes CronJob, etc.)
+// For this thesis project it is publicly exposed for demonstration purposes.
+//
+// Response: { success: true, summary: { checked, activated, failed, pending, skipped } }
+
+router.post('/recover', async (req, res) => {
+  try {
+    console.log('[Route] Recovery cycle triggered manually');
+    const summary = await recoveryService.runRecoveryCycle();
+
+    if (!summary) {
+      return res.status(500).json({ error: 'Recovery cycle failed — see server logs for details' });
+    }
+
+    res.json({ success: true, summary });
+  } catch (err) {
+    console.error('[Route] recover error:', err.message);
+    res.status(500).json({ error: err.message });
   }
 });
 

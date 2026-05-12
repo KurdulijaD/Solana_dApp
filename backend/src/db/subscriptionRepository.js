@@ -148,6 +148,76 @@ async function markExpired() {
   return rowCount;
 }
 
+// -------------------------------------------------------------------
+// findStalePendingRecords
+// -------------------------------------------------------------------
+// Returns pending records whose created_at is older than gracePeriodSeconds.
+// Ordered oldest-first so the worker processes the most-delayed records
+// first. Limited to avoid a single cycle overwhelming the RPC endpoint.
+
+async function findStalePendingRecords(gracePeriodSeconds, limit) {
+  const { rows } = await query(
+    `SELECT *
+     FROM subscriptions
+     WHERE status = 'pending'
+       AND created_at < NOW() - ($1 * INTERVAL '1 second')
+     ORDER BY created_at ASC
+     LIMIT $2`,
+    [gracePeriodSeconds, limit]
+  );
+  return rows;
+}
+
+// -------------------------------------------------------------------
+// incrementRecoveryAttempt
+// -------------------------------------------------------------------
+// Bumps the attempt counter and records the timestamp of this attempt.
+// Called BEFORE doing any external work in the recovery cycle — see
+// recoveryService.js for the reasoning.
+
+async function incrementRecoveryAttempt(id) {
+  await query(
+    `UPDATE subscriptions
+     SET recovery_attempts          = recovery_attempts + 1,
+         last_recovery_attempt_at   = NOW()
+     WHERE id = $1`,
+    [id]
+  );
+}
+
+// -------------------------------------------------------------------
+// markAsFailed
+// -------------------------------------------------------------------
+// Transitions status to 'failed' and stores the failure reason.
+// The WHERE clause guards against overwriting a non-pending row in
+// case of a concurrent recovery cycle or manual DB intervention.
+// Returns true if a row was actually updated, false otherwise.
+
+async function markAsFailed(id, reason) {
+  const { rowCount } = await query(
+    `UPDATE subscriptions
+     SET status = 'failed', recovery_notes = $2
+     WHERE id = $1 AND status = 'pending'`,
+    [id, reason]
+  );
+  return rowCount > 0;
+}
+
+// -------------------------------------------------------------------
+// annotateRecovery
+// -------------------------------------------------------------------
+// Sets recovery_notes on a record after successful recovery.
+// No status filter — the row will already be 'active' at this point.
+
+async function annotateRecovery(id, note) {
+  await query(
+    `UPDATE subscriptions
+     SET recovery_notes = $2
+     WHERE id = $1`,
+    [id, note]
+  );
+}
+
 module.exports = {
   findById,
   findBySignature,
@@ -158,4 +228,8 @@ module.exports = {
   activate,
   cancel,
   markExpired,
+  findStalePendingRecords,
+  incrementRecoveryAttempt,
+  markAsFailed,
+  annotateRecovery,
 };

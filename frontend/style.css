@@ -278,6 +278,7 @@ main {
 .sub-badge.pending   { background: rgba(246, 201, 14, 0.1);  color: var(--warning);    border: 1px solid var(--warning); }
 .sub-badge.expired   { background: rgba(245, 101, 101, 0.1); color: var(--error);      border: 1px solid var(--error); }
 .sub-badge.cancelled { background: rgba(245, 101, 101, 0.1); color: var(--error);      border: 1px solid var(--error); }
+.sub-badge.failed    { background: rgba(245, 101, 101, 0.1); color: var(--error);      border: 1px solid var(--error); }
 
 /* ---- Subscribe flow progress ---- */
 .tx-progress {
