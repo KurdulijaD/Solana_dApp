@@ -52,7 +52,14 @@ Backend (Node.js + Express)
 
 ```bash
 # Install Solana CLI (optional)
+
+#Linux/WSL
 sh -c "$(curl -sSfL https://release.solana.com/stable/install)"
+
+#Windows
+cmd /c "curl https://release.anza.xyz/v3.1.9/agave-install-init-x86_64-pc-windows-msvc.exe --output C:\agave-install-tmp\agave-install-init.exe --create-dirs"
+
+C:\agave-install-tmp\agave-install-init.exe v3.1.9
 ```
 
 ### 1. Generate a Merchant Wallet
@@ -74,17 +81,12 @@ Alternatively, use any Phantom wallet address on Devnet for the merchant.
 
 ### 2. Configure Environment
 
-```bash
-cd backend
-cp .env.example .env
-```
-
 Edit `.env` and set:
 ```
 MERCHANT_WALLET_ADDRESS=<your merchant public key>
 ```
 
-Everything else can stay as default for thesis/dev purposes.
+Everything else stay as default for dev purposes.
 
 ### 3. Install Dependencies and Start
 
@@ -188,6 +190,41 @@ Returns all subscription records for a wallet (all statuses).
 ### POST /api/subscription/expire
 
 Admin utility — marks all expired subscriptions. Call this to simulate expiry during demo.
+
+---
+
+### POST /api/subscription/recover
+
+Manually triggers one reconciliation cycle for orphaned pending subscriptions.
+
+**What it does:** Every subscription payment involves two systems that cannot be wrapped in a single atomic transaction — PostgreSQL and the Solana blockchain. If the backend crashes between saving the `pending` DB record and confirming the transaction on-chain, the record is left permanently stuck. This endpoint finds all such records (pending for more than 90 seconds), queries their on-chain status, and either activates or permanently fails them.
+
+**When to call it:**
+- After a backend crash or restart if you suspect pending records were orphaned
+- During the thesis demo to show the recovery mechanism
+- To clean up test data left in `pending` state
+
+**Response:**
+```json
+{
+  "success": true,
+  "summary": {
+    "checked": 3,
+    "activated": 1,
+    "failed": 1,
+    "pending": 0,
+    "skipped": 1
+  }
+}
+```
+
+**Outcomes per record:**
+- `activated` — transaction confirmed on-chain, payment verified, subscription promoted to active
+- `failed` — transaction definitively failed (not found on-chain, on-chain error, or exceeded 5 retry attempts); status set to `failed` permanently
+- `pending` — transaction still processing (not yet `confirmed`); left for the next cycle
+- `skipped` — unexpected RPC or verification error; will be retried on next call
+
+**Note:** In production this endpoint would be restricted by authentication or invoked exclusively by a scheduler (cron, Kubernetes CronJob). It is publicly exposed in this thesis project for demonstration purposes.
 
 ---
 
